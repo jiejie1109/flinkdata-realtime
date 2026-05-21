@@ -1,11 +1,14 @@
 package com.dyj.realtime.common.util;
 
+import com.alibaba.fastjson.JSONObject;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.hbase.TableName;
 import org.apache.hadoop.hbase.client.*;
 import org.apache.hadoop.hbase.util.Bytes;
 
 import java.io.IOException;
+import java.util.Set;
 
 public class HbaseUtil {
     // 获取连接
@@ -65,4 +68,90 @@ public class HbaseUtil {
             throw new RuntimeException(e);
         }
     }
+
+    // put数据
+
+    /**
+     *
+     * @param hbaseConn 连接对象
+     * @param namespace 命名空间
+     * @param tableName 表名
+     * @param rowKey    rowKey
+     * @param family    列族
+     * @param jsonObj   传入的json数据
+     */
+    public static void putRow(Connection hbaseConn, String namespace, String tableName, String rowKey, String family, JSONObject jsonObj) {
+        TableName tableNameObj = TableName.valueOf(namespace, tableName);
+        try (Table table = hbaseConn.getTable(tableNameObj)) {
+            Put put = new Put(Bytes.toBytes(rowKey));
+            // 获取到所有的key
+            Set<String> columns = jsonObj.keySet();
+            for (String column : columns) {
+                String value = jsonObj.getString(column);
+                if (StringUtils.isNotEmpty(value)) {
+                    put.addColumn(Bytes.toBytes(family), Bytes.toBytes(column), Bytes.toBytes(value));
+                }
+            }
+            table.put(put);
+            System.out.println("数据已经插入");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static void delRow(Connection hbaseConn, String namespace, String tableName, String rowKey) {
+        TableName tableNameObj = TableName.valueOf(namespace, tableName);
+        try (Table table = hbaseConn.getTable(tableNameObj)) {
+            Delete delete = new Delete(Bytes.toBytes(rowKey));
+            table.delete(delete);
+            System.out.println("表已经删除成功");
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
