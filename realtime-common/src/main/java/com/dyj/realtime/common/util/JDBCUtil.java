@@ -1,10 +1,11 @@
 package com.dyj.realtime.common.util;
 
 import com.dyj.realtime.common.constant.Constant;
+import com.google.common.base.CaseFormat;
+import org.apache.commons.beanutils.BeanUtils;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import java.sql.*;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,13 +29,29 @@ public class JDBCUtil {
         }
     }
 
-    public static <T> List<T> queryList(Connection conn, String sql, Class<T> clz, boolean... isUnderLineToCamel) {
+    public static <T> List<T> queryList(Connection conn, String sql, Class<T> clz, boolean... isUnderLineToCamel) throws Exception {
+        List<T> resList = new ArrayList<T>();
         boolean defaultIsUToC = false;
         if (isUnderLineToCamel.length > 0) {
             defaultIsUToC = isUnderLineToCamel[0];
         }
-
         // 注册驱动
-        return null;
+        PreparedStatement preparedStatement = conn.prepareStatement(sql);
+        ResultSet rs = preparedStatement.executeQuery();
+        ResultSetMetaData metaData = rs.getMetaData();
+        while (rs.next()) {
+            T obj = clz.getDeclaredConstructor().newInstance();
+            for (int i = 0; i<=metaData.getColumnCount();i++){
+                String columnName = metaData.getColumnName(i);
+                Object columnValue = rs.getObject(i);
+                if(defaultIsUToC){
+                    columnName = CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.LOWER_CAMEL,columnName);
+                }
+                BeanUtils.setProperty(obj,columnName,columnValue);
+            }
+            resList.add(obj);
+        }
+
+        return resList;
     }
 }

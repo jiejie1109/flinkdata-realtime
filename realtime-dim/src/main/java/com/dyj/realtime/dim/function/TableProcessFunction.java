@@ -3,6 +3,7 @@ package com.dyj.realtime.dim.function;
 import com.alibaba.fastjson.JSONObject;
 import com.dyj.realtime.common.bean.TableProcessDim;
 import com.dyj.realtime.common.constant.Constant;
+import com.dyj.realtime.common.util.JDBCUtil;
 import org.apache.flink.api.common.state.BroadcastState;
 import org.apache.flink.api.common.state.MapStateDescriptor;
 import org.apache.flink.api.common.state.ReadOnlyBroadcastState;
@@ -11,10 +12,7 @@ import org.apache.flink.configuration.Configuration;
 import org.apache.flink.streaming.api.functions.co.BroadcastProcessFunction;
 import org.apache.flink.util.Collector;
 
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.ResultSetMetaData;
+import java.sql.*;
 import java.util.*;
 
 /**
@@ -31,35 +29,13 @@ public class TableProcessFunction extends BroadcastProcessFunction<JSONObject, T
 
     @Override
     public void open(Configuration parameters) throws Exception {
-        // 将配置信息加载到configMap中
-        // 注册驱动
-        Class.forName("com.mysql.cj.jdbc.Driver");
-        // 建立连接
-        java.sql.Connection conn = DriverManager.getConnection(Constant.MYSQL_URL, Constant.MYSQL_USER_NAME, Constant.MYSQL_PASSWORD);
-        //获取数据库操作对象
+        Connection connection = JDBCUtil.getmysqlconn();
         String sql = "select * from gmall2024_config.table_process_dim";
-        PreparedStatement preparedStatement = conn.prepareStatement(sql);
-        //执行sql
-        ResultSet resultSet = preparedStatement.executeQuery();
-        ResultSetMetaData metaData = preparedStatement.getMetaData();
-        //处理结果集
-        while (resultSet.next()) {
-            // 定义一个JSON对象 用于接收遍历出来的数据
-            JSONObject jsonObject = new JSONObject();
-            for (int i = 1; i <= metaData.getColumnCount(); i++) {
-                String columnName = metaData.getColumnName(i);
-                Object columValue = resultSet.getObject(i);
-                jsonObject.put(columnName, columValue);
-            }
-            // 将json对象转换为实体类对象
-            TableProcessDim tableProcessDim = jsonObject.toJavaObject(TableProcessDim.class);
-            configMap.put(tableProcessDim.getSourceTable(), tableProcessDim);
+        List<TableProcessDim> tableProcessDims = JDBCUtil.queryList(connection, sql, TableProcessDim.class, true);
+        for (TableProcessDim tableProcessDim : tableProcessDims) {
+            configMap.put(tableProcessDim.getSinkTable(),tableProcessDim);
         }
-        //释放资源
-        resultSet.close();
-        preparedStatement.close();
-        conn.close();
-
+        JDBCUtil.closedConntion(connection);
     }
 
     @Override

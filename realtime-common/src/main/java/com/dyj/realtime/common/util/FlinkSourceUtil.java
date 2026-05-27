@@ -8,6 +8,7 @@ import org.apache.flink.api.common.serialization.DeserializationSchema;
 import org.apache.flink.api.common.typeinfo.TypeInformation;
 import org.apache.flink.connector.kafka.source.KafkaSource;
 import org.apache.flink.connector.kafka.source.enumerator.initializer.OffsetsInitializer;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 
 import java.io.IOException;
 import java.util.Properties;
@@ -19,6 +20,7 @@ public class FlinkSourceUtil {
                 .setBootstrapServers(Constant.KAFKA_BROKERS)
                 .setTopics(topic)
                 .setGroupId(groupId)
+                .setProperty(ConsumerConfig.ISOLATION_LEVEL_CONFIG,"read_committed")
                 .setStartingOffsets(OffsetsInitializer.latest())
                 // 如果使用flink的SimpleStringSchema 处理字符串的消息进行反序列化，不能处理空字符串
                 // .setValueOnlyDeserializer(new SimpleStringSchema())
